@@ -523,12 +523,14 @@ def main():
                 "chirp_detail": "20% GET /api/v1/chirps/{id} (80/20 hot-ID skew)",
             },
             "gzip": False,
+            "dbTls": True,
         },
         "method": (
             "Each round starts a fresh server in rotated order, verifies identical JSON payloads against "
             "Laravel Rust, warms up for 3s, and runs k6 with Laravel's 2026 Chirper traffic mix. "
-            "All three servers share the same MySQL 8.4 database (10 authors, 200 chirps) and total "
-            "connection budget (DB_MAX_CONNECTIONS split across multi-process workers). "
+            "All three servers share the same MySQL 8.4 database (10 authors, 200 chirps), connect over "
+            "TLS, run read queries in autocommit mode with zero per-request ROLLBACKs, and share the same "
+            "total connection budget (DB_MAX_CONNECTIONS split across multi-process workers). "
             "Zero HTTP failures and 100% response validation checks are required."
         ),
         "buildSeconds": build_seconds,
