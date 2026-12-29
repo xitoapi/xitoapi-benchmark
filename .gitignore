@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+target/
+apps/laravel-rust/target/
+apps/xitoapi/build/
+apps/xitoapi/.venv/
+apps/fastapi/.venv/
+.DS_Store
+*.log
