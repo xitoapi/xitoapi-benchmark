@@ -8,15 +8,15 @@
     "fastapi": "Implemented against the same schema, seed data, and JSON contract using FastAPI + SQLModel + aiomysql"
   },
   "machine": {
-    "os": "Darwin 25.2.0",
-    "arch": "arm64",
-    "cpus": 11,
-    "cpu": "Apple M3 Pro",
-    "memory_gb": 18.0
+    "os": "Linux 6.8.0-155-generic",
+    "arch": "x86_64",
+    "cpus": 2,
+    "cpu": "AMD EPYC 7642 48-Core Processor",
+    "memory_gb": 3.8
   },
-  "loadGenerator": "Local machine (same host as app and MySQL 8.4 Docker container)",
+  "loadGenerator": "Separate Linode g6-standard-2 (2 vCPU, 4 GB RAM, Ubuntu 24.04) in us-east over private VLAN",
   "versions": {
-    "python": "3.15.2",
+    "python": "3.12.3",
     "xito": "0.1.0",
     "xitoapi": "0.1.0",
     "xitosql": "0.1.0",
@@ -29,12 +29,12 @@
     "laravel-rust": "0.1.0",
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "mysql": "8.4.13",
-    "k6": "k6 v2.2.0 (commit/devel, go1.26.5, darwin/arm64)"
+    "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)"
   },
   "settings": {
     "workers": [
       1,
-      4
+      2
     ],
     "dbPoolTotal": 20,
     "vus": 60,
@@ -51,246 +51,246 @@
     "gzip": false,
     "dbTls": true
   },
-  "method": "Each round starts a fresh server in rotated order, verifies identical JSON payloads against Laravel Rust, warms up for 3s, and runs k6 with Laravel's 2026 Chirper traffic mix. All three servers share the same MySQL 8.4 database (10 authors, 200 chirps), connect over TLS, run read queries in autocommit mode with zero per-request ROLLBACKs, and share the same total connection budget (DB_MAX_CONNECTIONS split across multi-process workers). Zero HTTP failures and 100% response validation checks are required.",
+  "method": "Two Linode g6-standard-2 (2 vCPU / 4 GB RAM, Ubuntu 24.04) instances in us-east connected over a private VLAN: one hosts MySQL 8.4 (Docker host network) and one app at a time; the other runs k6. Each round starts a fresh server in rotated order, verifies identical JSON payloads against Laravel Rust, warms up for 3s, and runs k6 with Laravel's 2026 Chirper traffic mix. All three servers connect to MySQL over TLS, run read queries in autocommit mode with zero per-request ROLLBACKs, and share the same total connection budget (DB_MAX_CONNECTIONS=20). Zero HTTP failures and 100% response validation checks are required.",
   "buildSeconds": {
-    "xitoapi": 9.47
+    "xitoapi": 30.02
   },
   "median": {
-    "1/rps/xitoapi": 6442.9,
-    "1/p50_ms/xitoapi": 9.51,
-    "1/p95_ms/xitoapi": 13.31,
-    "1/p99_ms/xitoapi": 16.06,
-    "1/memory_mb/xitoapi": 37.7,
-    "1/rps/fastapi": 792.0,
-    "1/p50_ms/fastapi": 74.98,
-    "1/p95_ms/fastapi": 84.93,
-    "1/p99_ms/fastapi": 99.49,
-    "1/memory_mb/fastapi": 91.9,
-    "1/rps/laravel-rust": 5059.3,
-    "1/p50_ms/laravel-rust": 12.04,
-    "1/p95_ms/laravel-rust": 15.02,
-    "1/p99_ms/laravel-rust": 18.02,
-    "1/memory_mb/laravel-rust": 21.7,
-    "4/rps/xitoapi": 9402.0,
-    "4/p50_ms/xitoapi": 3.98,
-    "4/p95_ms/xitoapi": 16.5,
-    "4/p99_ms/xitoapi": 24.93,
-    "4/memory_mb/xitoapi": 114.6,
-    "4/rps/fastapi": 2432.3,
-    "4/p50_ms/fastapi": 13.19,
-    "4/p95_ms/fastapi": 60.97,
-    "4/p99_ms/fastapi": 78.32,
-    "4/memory_mb/fastapi": 381.0,
-    "4/rps/laravel-rust": 7251.3,
-    "4/p50_ms/laravel-rust": 7.86,
-    "4/p95_ms/laravel-rust": 11.89,
-    "4/p99_ms/laravel-rust": 15.01,
-    "4/memory_mb/laravel-rust": 23.6,
-    "steady/p50_ms/xitoapi": 2.76,
-    "steady/p95_ms/xitoapi": 4.37,
-    "steady/p99_ms/xitoapi": 10.74,
-    "steady/p50_ms/fastapi": 5.42,
-    "steady/p95_ms/fastapi": 12.16,
-    "steady/p99_ms/fastapi": 15.99,
-    "steady/p50_ms/laravel-rust": 3.34,
-    "steady/p95_ms/laravel-rust": 6.21,
-    "steady/p99_ms/laravel-rust": 14.5
+    "1/rps/xitoapi": 2192.5,
+    "1/p50_ms/xitoapi": 23.14,
+    "1/p95_ms/xitoapi": 48.39,
+    "1/p99_ms/xitoapi": 58.41,
+    "1/memory_mb/xitoapi": 46.9,
+    "1/rps/fastapi": 223.6,
+    "1/p50_ms/fastapi": 262.75,
+    "1/p95_ms/fastapi": 318.5,
+    "1/p99_ms/fastapi": 365.96,
+    "1/memory_mb/fastapi": 85.6,
+    "1/rps/laravel-rust": 1596.6,
+    "1/p50_ms/laravel-rust": 31.97,
+    "1/p95_ms/laravel-rust": 73.33,
+    "1/p99_ms/laravel-rust": 109.37,
+    "1/memory_mb/laravel-rust": 28.6,
+    "2/rps/xitoapi": 2437.9,
+    "2/p50_ms/xitoapi": 21.46,
+    "2/p95_ms/xitoapi": 45.39,
+    "2/p99_ms/xitoapi": 54.97,
+    "2/memory_mb/xitoapi": 79.5,
+    "2/rps/fastapi": 406.3,
+    "2/p50_ms/fastapi": 139.1,
+    "2/p95_ms/fastapi": 192.8,
+    "2/p99_ms/fastapi": 212.16,
+    "2/memory_mb/fastapi": 205.8,
+    "2/rps/laravel-rust": 1714.2,
+    "2/p50_ms/laravel-rust": 31.91,
+    "2/p95_ms/laravel-rust": 62.49,
+    "2/p99_ms/laravel-rust": 95.31,
+    "2/memory_mb/laravel-rust": 29.9,
+    "steady/p50_ms/xitoapi": 1.96,
+    "steady/p95_ms/xitoapi": 7.3,
+    "steady/p99_ms/xitoapi": 11.72,
+    "steady/p50_ms/fastapi": 7.77,
+    "steady/p95_ms/fastapi": 17.44,
+    "steady/p99_ms/fastapi": 25.53,
+    "steady/p50_ms/laravel-rust": 2.08,
+    "steady/p95_ms/laravel-rust": 3.24,
+    "steady/p99_ms/laravel-rust": 4.94
   },
   "runs": {
     "1/rps/xitoapi": [
-      6763.1,
-      6442.9,
-      6194.2
+      2192.5,
+      2146.1,
+      2388.1
     ],
     "1/p50_ms/xitoapi": [
-      9.21,
-      9.51,
-      9.58
+      23.14,
+      24.81,
+      22.07
     ],
     "1/p95_ms/xitoapi": [
-      12.62,
-      13.31,
-      14.51
+      50.51,
+      48.39,
+      44.8
     ],
     "1/p99_ms/xitoapi": [
-      14.86,
-      16.06,
-      22.36
+      80.59,
+      58.41,
+      54.39
     ],
     "1/memory_mb/xitoapi": [
-      53.6,
-      35.5,
-      37.7
+      46.9,
+      46.9,
+      47.4
     ],
     "1/rps/fastapi": [
-      759.5,
-      792.7,
-      792.0
+      212.8,
+      226.4,
+      223.6
     ],
     "1/p50_ms/fastapi": [
-      76.32,
-      74.59,
-      74.98
+      267.35,
+      262.75,
+      261.19
     ],
     "1/p95_ms/fastapi": [
-      95.66,
-      84.93,
-      84.66
+      410.96,
+      314.65,
+      318.5
     ],
     "1/p99_ms/fastapi": [
-      120.99,
-      99.49,
-      94.52
+      497.41,
+      335.36,
+      365.96
     ],
     "1/memory_mb/fastapi": [
-      91.9,
-      92.4,
-      91.3
+      85.8,
+      85.6,
+      85.6
     ],
     "1/rps/laravel-rust": [
-      5064.8,
-      5059.3,
-      4895.6
+      1596.6,
+      1481.0,
+      1888.1
     ],
     "1/p50_ms/laravel-rust": [
-      12.04,
-      12.02,
-      12.18
+      31.97,
+      32.85,
+      29.7
     ],
     "1/p95_ms/laravel-rust": [
-      14.96,
-      15.02,
-      16.37
+      73.33,
+      86.53,
+      51.76
     ],
     "1/p99_ms/laravel-rust": [
-      18.02,
-      17.83,
-      20.44
+      109.37,
+      127.07,
+      66.18
     ],
     "1/memory_mb/laravel-rust": [
-      21.8,
-      21.7,
-      21.4
+      28.6,
+      28.3,
+      28.7
     ],
-    "4/rps/xitoapi": [
-      9402.0,
-      9761.9,
-      9230.0
+    "2/rps/xitoapi": [
+      1925.4,
+      2437.9,
+      2442.7
     ],
-    "4/p50_ms/xitoapi": [
-      2.13,
-      3.98,
-      4.84
+    "2/p50_ms/xitoapi": [
+      26.36,
+      21.46,
+      21.37
     ],
-    "4/p95_ms/xitoapi": [
-      19.54,
-      16.5,
-      14.93
+    "2/p95_ms/xitoapi": [
+      60.11,
+      45.39,
+      44.66
     ],
-    "4/p99_ms/xitoapi": [
-      27.24,
-      24.93,
-      23.53
+    "2/p99_ms/xitoapi": [
+      87.1,
+      54.97,
+      54.85
     ],
-    "4/memory_mb/xitoapi": [
-      133.4,
-      112.6,
-      114.6
+    "2/memory_mb/xitoapi": [
+      78.8,
+      79.5,
+      81.8
     ],
-    "4/rps/fastapi": [
-      2356.0,
-      2450.2,
-      2432.3
+    "2/rps/fastapi": [
+      418.0,
+      403.5,
+      406.3
     ],
-    "4/p50_ms/fastapi": [
-      13.19,
-      24.21,
-      11.62
+    "2/p50_ms/fastapi": [
+      136.09,
+      149.19,
+      139.1
     ],
-    "4/p95_ms/fastapi": [
-      60.97,
-      37.92,
-      78.31
+    "2/p95_ms/fastapi": [
+      186.68,
+      210.38,
+      192.8
     ],
-    "4/p99_ms/fastapi": [
-      78.32,
-      45.73,
-      92.24
+    "2/p99_ms/fastapi": [
+      212.16,
+      233.54,
+      206.46
     ],
-    "4/memory_mb/fastapi": [
-      376.5,
-      384.1,
-      381.0
+    "2/memory_mb/fastapi": [
+      205.8,
+      205.8,
+      205.7
     ],
-    "4/rps/laravel-rust": [
-      7251.3,
-      7523.7,
-      7093.9
+    "2/rps/laravel-rust": [
+      1573.2,
+      1726.2,
+      1714.2
     ],
-    "4/p50_ms/laravel-rust": [
-      7.86,
-      7.53,
-      7.94
+    "2/p50_ms/laravel-rust": [
+      32.91,
+      31.91,
+      30.67
     ],
-    "4/p95_ms/laravel-rust": [
-      11.89,
-      11.56,
-      12.5
+    "2/p95_ms/laravel-rust": [
+      73.02,
+      58.01,
+      62.49
     ],
-    "4/p99_ms/laravel-rust": [
-      14.76,
-      15.01,
-      15.72
+    "2/p99_ms/laravel-rust": [
+      103.86,
+      78.94,
+      95.31
     ],
-    "4/memory_mb/laravel-rust": [
-      23.6,
-      23.3,
-      23.6
+    "2/memory_mb/laravel-rust": [
+      30.0,
+      29.7,
+      29.9
     ],
     "steady/p50_ms/xitoapi": [
-      2.76,
-      1.96,
-      2.91
+      1.8,
+      2.0,
+      1.96
     ],
     "steady/p95_ms/xitoapi": [
-      4.37,
-      3.74,
-      5.03
+      4.58,
+      10.13,
+      7.3
     ],
     "steady/p99_ms/xitoapi": [
-      12.32,
-      8.69,
-      10.74
+      9.61,
+      34.51,
+      11.72
     ],
     "steady/p50_ms/fastapi": [
-      5.42,
-      5.69,
-      5.37
+      7.33,
+      8.49,
+      7.77
     ],
     "steady/p95_ms/fastapi": [
-      12.72,
-      11.23,
-      12.16
+      16.53,
+      21.14,
+      17.44
     ],
     "steady/p99_ms/fastapi": [
-      24.48,
-      14.34,
-      15.99
+      25.53,
+      47.77,
+      24.56
     ],
     "steady/p50_ms/laravel-rust": [
-      2.82,
-      3.34,
-      3.49
+      1.97,
+      2.08,
+      2.14
     ],
     "steady/p95_ms/laravel-rust": [
-      7.49,
-      6.21,
-      5.8
+      3.02,
+      3.24,
+      5.77
     ],
     "steady/p99_ms/laravel-rust": [
-      15.17,
-      14.5,
-      9.06
+      3.83,
+      4.94,
+      11.14
     ]
   }
 }
