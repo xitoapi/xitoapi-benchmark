@@ -1,0 +1,295 @@
+{
+  "date": "2026-12-29",
+  "benchmark": "Chirper MySQL JSON API (Laravel 2026 benchmark)",
+  "source": {
+    "reference": "https://github.com/laravel/laravel-framework-benchmarking-2026",
+    "laravel_rust": "Copied from laravel/laravel-framework-benchmarking-2026 (apps/laravel-rust)",
+    "xitoapi": "Implemented against the same schema, seed data, and JSON contract using XitoAPI + xitosql",
+    "fastapi": "Implemented against the same schema, seed data, and JSON contract using FastAPI + SQLModel + aiomysql"
+  },
+  "machine": {
+    "os": "Darwin 25.2.0",
+    "arch": "arm64",
+    "cpus": 11,
+    "cpu": "Apple M3 Pro",
+    "memory_gb": 18.0
+  },
+  "loadGenerator": "Local machine (same host as app and MySQL 8.4 Docker container)",
+  "versions": {
+    "python": "3.15.2",
+    "xito": "0.1.0",
+    "xitoapi": "0.1.0",
+    "xitosql": "0.1.0",
+    "fastapi": "0.170.2",
+    "sqlmodel": "0.0.57",
+    "sqlalchemy": "2.1.10",
+    "aiomysql": "0.3.2",
+    "uvicorn": "0.58.0",
+    "uvloop": "0.24.0",
+    "laravel-rust": "0.1.0",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "mysql": "8.4.13",
+    "k6": "k6 v2.2.0 (commit/devel, go1.26.5, darwin/arm64)"
+  },
+  "settings": {
+    "workers": [
+      1,
+      4
+    ],
+    "dbPoolTotal": 20,
+    "vus": 60,
+    "duration": "15s",
+    "steadyRate": 50,
+    "steadyDuration": "15s",
+    "rounds": 3,
+    "trafficMix": {
+      "feed_latest": "50% GET /api/v1/chirps",
+      "feed_next": "20% GET /api/v1/chirps?page=2",
+      "feed_previous": "10% GET /api/v1/chirps?page=1",
+      "chirp_detail": "20% GET /api/v1/chirps/{id} (80/20 hot-ID skew)"
+    },
+    "gzip": false
+  },
+  "method": "Each round starts a fresh server in rotated order, verifies identical JSON payloads against Laravel Rust, warms up for 3s, and runs k6 with Laravel's 2026 Chirper traffic mix. All three servers share the same MySQL 8.4 database (10 authors, 200 chirps) and total connection budget (DB_MAX_CONNECTIONS split across multi-process workers). Zero HTTP failures and 100% response validation checks are required.",
+  "buildSeconds": {
+    "xitoapi": 9.92
+  },
+  "median": {
+    "1/rps/xitoapi": 7259.2,
+    "1/p50_ms/xitoapi": 8.64,
+    "1/p95_ms/xitoapi": 12.28,
+    "1/p99_ms/xitoapi": 14.37,
+    "1/memory_mb/xitoapi": 37.5,
+    "1/rps/fastapi": 884.4,
+    "1/p50_ms/fastapi": 13.72,
+    "1/p95_ms/fastapi": 315.67,
+    "1/p99_ms/fastapi": 585.95,
+    "1/memory_mb/fastapi": 89.8,
+    "1/rps/laravel-rust": 4921.9,
+    "1/p50_ms/laravel-rust": 11.86,
+    "1/p95_ms/laravel-rust": 16.42,
+    "1/p99_ms/laravel-rust": 22.22,
+    "1/memory_mb/laravel-rust": 21.8,
+    "4/rps/xitoapi": 10692.3,
+    "4/p50_ms/xitoapi": 4.66,
+    "4/p95_ms/xitoapi": 12.17,
+    "4/p99_ms/xitoapi": 16.83,
+    "4/memory_mb/xitoapi": 136.0,
+    "4/rps/fastapi": 2356.5,
+    "4/p50_ms/fastapi": 22.77,
+    "4/p95_ms/fastapi": 64.31,
+    "4/p99_ms/fastapi": 94.92,
+    "4/memory_mb/fastapi": 374.4,
+    "4/rps/laravel-rust": 8592.4,
+    "4/p50_ms/laravel-rust": 6.72,
+    "4/p95_ms/laravel-rust": 9.68,
+    "4/p99_ms/laravel-rust": 11.24,
+    "4/memory_mb/laravel-rust": 30.5,
+    "steady/p50_ms/xitoapi": 2.65,
+    "steady/p95_ms/xitoapi": 4.1,
+    "steady/p99_ms/xitoapi": 9.21,
+    "steady/p50_ms/fastapi": 5.07,
+    "steady/p95_ms/fastapi": 12.42,
+    "steady/p99_ms/fastapi": 14.97,
+    "steady/p50_ms/laravel-rust": 3.35,
+    "steady/p95_ms/laravel-rust": 5.47,
+    "steady/p99_ms/laravel-rust": 6.7
+  },
+  "runs": {
+    "1/rps/xitoapi": [
+      6674.2,
+      7408.2,
+      7259.2
+    ],
+    "1/p50_ms/xitoapi": [
+      8.95,
+      8.16,
+      8.64
+    ],
+    "1/p95_ms/xitoapi": [
+      13.82,
+      12.28,
+      11.9
+    ],
+    "1/p99_ms/xitoapi": [
+      16.65,
+      14.37,
+      13.53
+    ],
+    "1/memory_mb/xitoapi": [
+      37.5,
+      36.5,
+      53.8
+    ],
+    "1/rps/fastapi": [
+      884.4,
+      837.3,
+      977.3
+    ],
+    "1/p50_ms/fastapi": [
+      13.72,
+      14.45,
+      12.49
+    ],
+    "1/p95_ms/fastapi": [
+      315.67,
+      340.74,
+      286.32
+    ],
+    "1/p99_ms/fastapi": [
+      585.95,
+      616.38,
+      487.09
+    ],
+    "1/memory_mb/fastapi": [
+      89.8,
+      89.4,
+      89.8
+    ],
+    "1/rps/laravel-rust": [
+      4744.9,
+      4921.9,
+      5519.2
+    ],
+    "1/p50_ms/laravel-rust": [
+      11.86,
+      11.91,
+      11.28
+    ],
+    "1/p95_ms/laravel-rust": [
+      18.66,
+      16.42,
+      12.97
+    ],
+    "1/p99_ms/laravel-rust": [
+      29.72,
+      22.22,
+      15.75
+    ],
+    "1/memory_mb/laravel-rust": [
+      21.8,
+      21.5,
+      28.7
+    ],
+    "4/rps/xitoapi": [
+      12573.9,
+      10692.3,
+      10340.8
+    ],
+    "4/p50_ms/xitoapi": [
+      1.56,
+      4.66,
+      4.84
+    ],
+    "4/p95_ms/xitoapi": [
+      18.08,
+      11.43,
+      12.17
+    ],
+    "4/p99_ms/xitoapi": [
+      26.23,
+      15.75,
+      16.83
+    ],
+    "4/memory_mb/xitoapi": [
+      136.0,
+      137.7,
+      111.3
+    ],
+    "4/rps/fastapi": [
+      2280.5,
+      2392.1,
+      2356.5
+    ],
+    "4/p50_ms/fastapi": [
+      22.77,
+      21.41,
+      23.06
+    ],
+    "4/p95_ms/fastapi": [
+      64.31,
+      64.39,
+      60.24
+    ],
+    "4/p99_ms/fastapi": [
+      94.92,
+      98.12,
+      94.24
+    ],
+    "4/memory_mb/fastapi": [
+      262.9,
+      383.5,
+      374.4
+    ],
+    "4/rps/laravel-rust": [
+      8592.4,
+      8284.6,
+      8744.1
+    ],
+    "4/p50_ms/laravel-rust": [
+      6.72,
+      6.85,
+      6.6
+    ],
+    "4/p95_ms/laravel-rust": [
+      9.68,
+      10.14,
+      9.46
+    ],
+    "4/p99_ms/laravel-rust": [
+      11.24,
+      13.86,
+      10.91
+    ],
+    "4/memory_mb/laravel-rust": [
+      30.7,
+      23.6,
+      30.5
+    ],
+    "steady/p50_ms/xitoapi": [
+      2.83,
+      2.44,
+      2.65
+    ],
+    "steady/p95_ms/xitoapi": [
+      4.89,
+      4.1,
+      4.04
+    ],
+    "steady/p99_ms/xitoapi": [
+      13.79,
+      9.21,
+      8.19
+    ],
+    "steady/p50_ms/fastapi": [
+      5.07,
+      5.12,
+      4.99
+    ],
+    "steady/p95_ms/fastapi": [
+      11.97,
+      12.73,
+      12.42
+    ],
+    "steady/p99_ms/fastapi": [
+      14.29,
+      14.97,
+      15.11
+    ],
+    "steady/p50_ms/laravel-rust": [
+      3.69,
+      3.18,
+      3.35
+    ],
+    "steady/p95_ms/laravel-rust": [
+      6.57,
+      5.29,
+      5.47
+    ],
+    "steady/p99_ms/laravel-rust": [
+      8.85,
+      6.03,
+      6.7
+    ]
+  }
+}

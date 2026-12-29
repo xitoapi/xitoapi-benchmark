@@ -1,0 +1,41 @@
+version = 1
+revision = 3
+requires-python = ">=3.11"
+
+[[package]]
+name = "chirper-xitoapi"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "xito" },
+    { name = "xitoapi" },
+    { name = "xitosql" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "xito", git = "https://github.com/fastapi-startkit/xito?rev=ee5350e3df5560869d55ded3fb4fa012df42ccd6" },
+    { name = "xitoapi", git = "https://github.com/xitoapi/xitoapi?rev=0f4bec24c7c74bd1b1fe6d5ea2e6089d9db7f4f5" },
+    { name = "xitosql", git = "https://github.com/xitoapi/xitosql?rev=2ae244cbcce79778e5e5678f5ec5b885ca21f954" },
+]
+
+[[package]]
+name = "xito"
+version = "0.1.0"
+source = { git = "https://github.com/fastapi-startkit/xito?rev=ee5350e3df5560869d55ded3fb4fa012df42ccd6#ee5350e3df5560869d55ded3fb4fa012df42ccd6" }
+
+[[package]]
+name = "xitoapi"
+version = "0.1.0"
+source = { git = "https://github.com/xitoapi/xitoapi?rev=0f4bec24c7c74bd1b1fe6d5ea2e6089d9db7f4f5#0f4bec24c7c74bd1b1fe6d5ea2e6089d9db7f4f5" }
+dependencies = [
+    { name = "xito" },
+]
+
+[[package]]
+name = "xitosql"
+version = "0.1.0"
+source = { git = "https://github.com/xitoapi/xitosql?rev=2ae244cbcce79778e5e5678f5ec5b885ca21f954#2ae244cbcce79778e5e5678f5ec5b885ca21f954" }
+dependencies = [
+    { name = "xito" },
+]
