@@ -1,6 +1,16 @@
-# XitoAPI Benchmark
+<p align="center">
+    <img src="art/logo.svg" alt="XitoAPI" width="72" height="72">
+</p>
 
-Compares **XitoAPI + xitosql**, **FastAPI + SQLModel**, and **Laravel Rust** on the Chirper MySQL JSON API from [Laravel's 2026 framework benchmark](https://github.com/laravel/laravel-framework-benchmarking-2026): one folder per app, identical schema and seed data (10 authors, 200 chirps), and identical JSON responses verified before every run.
+<p align="center">
+    <a href="https://github.com/xitoapi/xitoapi-benchmark/blob/main/results/results.json"><img src="https://img.shields.io/badge/MySQL-8.4-4479A1.svg" alt="MySQL 8.4"></a>
+    <a href="scripts/k6/benchmark.js"><img src="https://img.shields.io/badge/load%20test-k6-7D64FF.svg" alt="k6"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License"></a>
+</p>
+
+## Introduction
+
+XitoAPI Benchmark compares **XitoAPI + xitosql**, **FastAPI + SQLModel**, and **Laravel Rust** on the Chirper MySQL JSON API from [Laravel's 2026 framework benchmark](https://github.com/laravel/laravel-framework-benchmarking-2026): one folder per app, identical schema and seed data (10 authors, 200 chirps), and identical JSON responses verified before every run.
 
 | App | Stack |
 |---|---|
@@ -16,9 +26,17 @@ Each app serves the same endpoints against MySQL 8.4:
 | `GET /api/v1/chirps?page=N` | Paginated feed of 50 chirps ordered by `id DESC` with embedded `author` (Laravel paginator envelope) |
 | `GET /api/v1/chirps/{id}` | Single chirp with embedded `author` (`404` when missing) |
 
+## Official Documentation
+
+- [Full Linode benchmark report](results/2026-12-29.md)
+- [Raw Linode results JSON](results/results.json)
+- [Archived local Apple M3 Pro report](results/macos-2026-12-29.md) and [raw JSON](results/macos-2026-12-29.json)
+- [XitoAPI documentation](https://github.com/xitoapi/xitodocs)
+- [Laravel 2026 framework benchmark](https://github.com/laravel/laravel-framework-benchmarking-2026)
+
 ## Results
 
-Two-machine run on Linode (`us-east`), 29 December 2026: two `g6-standard-2` instances (AMD EPYC 7642, 2 vCPU, 4 GB RAM, Ubuntu 24.04) connected over a private VLAN — one running MySQL 8.4 (Docker host network) and one app at a time, and the other running `k6`. Three rounds of 15 seconds per server in rotated order, 60 VUs, 20 total MySQL connections per app, TLS enabled on all three DB connections, autocommit reads with zero `ROLLBACK`s, zero errors.
+Two-machine run on Linode (`us-east`), 29 December 2026: two `g6-standard-2` instances (AMD EPYC 7642, 2 vCPU, 4 GB RAM, Ubuntu 24.04) connected over a private VLAN — one running MySQL 8.4.13 (Docker host network) and one app at a time, and the other running `k6`. Three rounds of 15 seconds per server in rotated order, 60 VUs, 20 total MySQL connections per app, TLS enabled on all three DB connections, autocommit reads with zero `ROLLBACK`s, zero errors.
 
 ### Max throughput (1 worker)
 
@@ -44,11 +62,9 @@ Two-machine run on Linode (`us-east`), 29 December 2026: two `g6-standard-2` ins
 | Laravel Rust | 2.08 | 3.24 | 4.94 |
 | FastAPI + SQLModel | 7.77 | 17.44 | 25.53 |
 
-Median `xito build app.py` time on the 2-vCPU Linode: **30.02 s** (3 runs).
+Median `xito build app.py` time on the 2-vCPU Linode: **30.02 s**.
 
-The [full Linode report](results/2026-12-29.md) and [raw JSON](results/results.json) contain every round, hardware details, and exact package versions. The earlier local Apple M3 Pro run is archived in [results/macos-2026-12-29.md](results/macos-2026-12-29.md) and [results/macos-2026-12-29.json](results/macos-2026-12-29.json).
-
-## How it measures
+## Method
 
 - **Traffic mix** ([scripts/k6/benchmark.js](scripts/k6/benchmark.js)): matches Laravel's 2026 Chirper benchmark — 50% `GET /api/v1/chirps`, 20% `GET /api/v1/chirps?page=2`, 10% `GET /api/v1/chirps?page=1`, and 20% `GET /api/v1/chirps/{id}` (80% hot top-20 IDs, 20% full 100-ID pool).
 - **Equivalence check**: before any timed run, `scripts/run.py` starts each server and asserts exact JSON equality against `laravel-rust` for `/api/v1/chirps`, `/api/v1/chirps?page=2`, and `/api/v1/chirps/1`, plus `200` on `/up` and `404` on `/api/v1/chirps/999999`.
@@ -57,7 +73,9 @@ The [full Linode report](results/2026-12-29.md) and [raw JSON](results/results.j
   - `2` workers (or `N` workers): `N` worker processes/threads and 20 total MySQL connections (`DB_MAX_CONNECTIONS=20 // N` per process for XitoAPI and FastAPI; `DB_MAX_CONNECTIONS=20` shared pool with `TOKIO_WORKER_THREADS=N` for Laravel Rust).
 - **Isolation per round**: each round rotates server order, starts a fresh server, warms it up for 3 seconds, runs `k6`, samples total process-group RSS memory, and fails immediately on any HTTP error, failed response check, or dropped steady-state iteration.
 
-## Run locally (one command)
+## Running the Benchmark
+
+### Run locally (one command)
 
 Requirements: `docker`, `mysql` client, `libmysqlclient` (`brew install mysql-client` on macOS or `apt install libmysqlclient21` on Ubuntu), `uv`, `cargo`, and `k6`.
 
@@ -79,7 +97,7 @@ Render a Markdown report from any results file:
 python3 scripts/report.py results/results.json results/new.md
 ```
 
-## Run on separate machines (Linode / Linux)
+### Run on separate machines (Linode / Linux)
 
 To separate the app server, database, and load generator as in Laravel's 2026 benchmark:
 
@@ -109,3 +127,19 @@ Pass `-e REQUIRE_GZIP=true` when benchmarking behind a reverse proxy or CDN that
   - `xitoapi` (`xitosql`): **2 queries** on feed (`COUNT(*)`, `SELECT ... INNER JOIN`), **1 query** on detail (`SELECT ... INNER JOIN`) using the MySQL text protocol with client-side literal escaping.
   - `fastapi` (`SQLModel` + `SQLAlchemy` async + `aiomysql`, `isolation_level="AUTOCOMMIT"`, `pool_reset_on_return=None`, `skip_autocommit_rollback=True`, FIFO `asyncio.Semaphore` around checkout): **2 queries** on feed (`COUNT(*)`, `SELECT ... LEFT OUTER JOIN`), **1 query** on detail (`SELECT ... LEFT OUTER JOIN`) using the MySQL text protocol.
   - `laravel-rust` (`sqlx-mysql`): **3 queries** on feed (`COUNT(*)`, `SELECT * FROM chirps ...`, `SELECT * FROM authors WHERE id IN (...)`), **2 queries** on detail (`SELECT * FROM chirps WHERE id = ?`, `SELECT * FROM authors WHERE id = ?`) using binary prepared statements (`with(Chirp::author)` eager loading).
+
+## Contributing
+
+Contributions are welcome. Please open an issue to discuss a change before sending a pull request.
+
+## Code of Conduct
+
+In order to ensure that the XitoAPI community is welcoming to all, please treat fellow contributors with respect and maintain constructive, inclusive discussions across issues, pull requests, and community channels.
+
+## Security Vulnerabilities
+
+If you discover a security vulnerability within XitoAPI Benchmark, please report it privately via [GitHub Security Advisories](https://github.com/xitoapi/xitoapi-benchmark/security/advisories/new) rather than opening a public issue. All security vulnerabilities will be promptly addressed.
+
+## License
+
+XitoAPI Benchmark is open-sourced software licensed under the [MIT license](LICENSE).
