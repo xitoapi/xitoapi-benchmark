@@ -1,4 +1,6 @@
+import asyncio
 import os
+import ssl
 from datetime import datetime
 from typing import List, Optional
 
@@ -23,14 +25,26 @@ DB_USER = _env("DB_USER", "root")
 DB_PASSWORD = _env("DB_PASSWORD", "")
 DB_DATABASE = _env("DB_DATABASE", "chirper")
 DB_MAX_CONNECTIONS = int(_env("DB_MAX_CONNECTIONS", "20"))
+DB_SSL = _env("DB_SSL", "true").lower() not in ("0", "false", "no")
 
 DATABASE_URL = f"mysql+aiomysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_DATABASE}"
+
+connect_args = {}
+if DB_SSL:
+    ssl_ctx = ssl.create_default_context()
+    ssl_ctx.check_hostname = False
+    ssl_ctx.verify_mode = ssl.CERT_NONE
+    connect_args["ssl"] = ssl_ctx
 
 engine = create_async_engine(
     DATABASE_URL,
     pool_size=DB_MAX_CONNECTIONS,
     max_overflow=0,
     pool_pre_ping=False,
+    isolation_level="AUTOCOMMIT",
+    pool_reset_on_return=None,
+    skip_autocommit_rollback=True,
+    connect_args=connect_args,
 )
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
@@ -156,9 +170,13 @@ def _build_links(base_path: str, current_page: int, last_page: int) -> List[Page
     return links
 
 
+_pool_sem = asyncio.Semaphore(DB_MAX_CONNECTIONS)
+
+
 async def get_session():
-    async with async_session() as session:
-        yield session
+    async with _pool_sem:
+        async with async_session() as session:
+            yield session
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)

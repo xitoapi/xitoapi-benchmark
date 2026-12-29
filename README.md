@@ -18,33 +18,33 @@ Each app serves the same endpoints against MySQL 8.4:
 
 ## Results
 
-Initial local run on Apple M3 Pro (11 cores, 18 GB RAM, macOS 26.2 / Darwin 25.2.0), 29 December 2026. App, MySQL 8.4 Docker container, and `k6` ran on the same machine. Three rounds of 15 seconds per server in rotated order, 60 VUs, 20 total MySQL connections per app, zero errors.
+Initial local run on Apple M3 Pro (11 cores, 18 GB RAM, macOS 26.2 / Darwin 25.2.0), 29 December 2026. App, MySQL 8.4 Docker container, and `k6` ran on the same machine. Three rounds of 15 seconds per server in rotated order, 60 VUs, 20 total MySQL connections per app, TLS enabled on all three DB connections, autocommit reads with zero `ROLLBACK`s, zero errors.
 
 ### Max throughput (1 worker)
 
 | Server | Req/s (median) | Req/s (range) | p50 (ms) | p95 (ms) | p99 (ms) | RSS (MB) |
 |---|---:|---:|---:|---:|---:|---:|
-| XitoAPI + xitosql | 7,259.2 | 6,674–7,408 | 8.64 | 12.28 | 14.37 | 37.5 |
-| Laravel Rust | 4,921.9 | 4,745–5,519 | 11.86 | 16.42 | 22.22 | 21.8 |
-| FastAPI + SQLModel | 884.4 | 837–977 | 13.72 | 315.67 | 585.95 | 89.8 |
+| XitoAPI + xitosql | 6,442.9 | 6,194–6,763 | 9.51 | 13.31 | 16.06 | 37.7 |
+| Laravel Rust | 5,059.3 | 4,896–5,065 | 12.04 | 15.02 | 18.02 | 21.7 |
+| FastAPI + SQLModel | 792.0 | 760–793 | 74.98 | 84.93 | 99.49 | 91.9 |
 
 ### Max throughput (4 workers)
 
 | Server | Req/s (median) | Req/s (range) | p50 (ms) | p95 (ms) | p99 (ms) | RSS (MB) |
 |---|---:|---:|---:|---:|---:|---:|
-| XitoAPI + xitosql | 10,692.3 | 10,341–12,574 | 4.66 | 12.17 | 16.83 | 136.0 |
-| Laravel Rust | 8,592.4 | 8,285–8,744 | 6.72 | 9.68 | 11.24 | 30.5 |
-| FastAPI + SQLModel | 2,356.5 | 2,280–2,392 | 22.77 | 64.31 | 94.92 | 374.4 |
+| XitoAPI + xitosql | 9,402.0 | 9,230–9,762 | 3.98 | 16.50 | 24.93 | 114.6 |
+| Laravel Rust | 7,251.3 | 7,094–7,524 | 7.86 | 11.89 | 15.01 | 23.6 |
+| FastAPI + SQLModel | 2,432.3 | 2,356–2,450 | 13.19 | 60.97 | 78.32 | 381.0 |
 
 ### Steady-state latency (50 req/s, 1 worker)
 
 | Server | p50 (ms) | p95 (ms) | p99 (ms) |
 |---|---:|---:|---:|
-| XitoAPI + xitosql | 2.65 | 4.10 | 9.21 |
-| Laravel Rust | 3.35 | 5.47 | 6.70 |
-| FastAPI + SQLModel | 5.07 | 12.42 | 14.97 |
+| XitoAPI + xitosql | 2.76 | 4.37 | 10.74 |
+| Laravel Rust | 3.34 | 6.21 | 14.50 |
+| FastAPI + SQLModel | 5.42 | 12.16 | 15.99 |
 
-Median `xito build app.py` time: **9.92 s** (3 runs).
+Median `xito build app.py` time: **9.47 s** (3 runs).
 
 The [full report](results/2026-12-29.md) and [raw JSON](results/results.json) contain every round, hardware details, and exact package versions.
 
@@ -104,4 +104,8 @@ Pass `-e REQUIRE_GZIP=true` when benchmarking behind a reverse proxy or CDN that
 
 - The initial results above were measured locally on macOS (app, MySQL 8.4 in Docker, and `k6` sharing one Apple M3 Pro host). Separate-machine Linux runs on Linode can rank and scale differently, especially at higher worker counts where local CPU and Docker networking contend with MySQL and `k6`.
 - Direct HTTP runs do not include TLS termination or gzip compression (`gzip: false`).
-- `xitoapi` executes raw SQL via `xitosql` (explicit JOIN), `fastapi` uses SQLModel/SQLAlchemy ORM with `joinedload`, and `laravel-rust` uses its built-in ORM eager loading (`with(Chirp::author)`).
+- **Database TLS**: all three apps connect to MySQL 8.4 over TLS (`xitosql` via `libmysqlclient` with `TLS_AES_128_GCM_SHA256`, `laravel-rust` via `sqlx` with `TLS_AES_256_GCM_SHA384`, and `fastapi` via `aiomysql` with `TLS_AES_256_GCM_SHA384`, without certificate verification for MySQL's local self-signed cert).
+- **Per-request queries and protocol** (verified via MySQL `general_log`, zero `ROLLBACK`s per read across all three):
+  - `xitoapi` (`xitosql`): **2 queries** on feed (`COUNT(*)`, `SELECT ... INNER JOIN`), **1 query** on detail (`SELECT ... INNER JOIN`) using the MySQL text protocol with client-side literal escaping.
+  - `fastapi` (`SQLModel` + `SQLAlchemy` async + `aiomysql`, `isolation_level="AUTOCOMMIT"`, `pool_reset_on_return=None`, `skip_autocommit_rollback=True`, FIFO `asyncio.Semaphore` around checkout): **2 queries** on feed (`COUNT(*)`, `SELECT ... LEFT OUTER JOIN`), **1 query** on detail (`SELECT ... LEFT OUTER JOIN`) using the MySQL text protocol.
+  - `laravel-rust` (`sqlx-mysql`): **3 queries** on feed (`COUNT(*)`, `SELECT * FROM chirps ...`, `SELECT * FROM authors WHERE id IN (...)`), **2 queries** on detail (`SELECT * FROM chirps WHERE id = ?`, `SELECT * FROM authors WHERE id = ?`) using binary prepared statements (`with(Chirp::author)` eager loading).
