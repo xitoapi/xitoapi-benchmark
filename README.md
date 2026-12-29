@@ -18,35 +18,35 @@ Each app serves the same endpoints against MySQL 8.4:
 
 ## Results
 
-Initial local run on Apple M3 Pro (11 cores, 18 GB RAM, macOS 26.2 / Darwin 25.2.0), 29 December 2026. App, MySQL 8.4 Docker container, and `k6` ran on the same machine. Three rounds of 15 seconds per server in rotated order, 60 VUs, 20 total MySQL connections per app, TLS enabled on all three DB connections, autocommit reads with zero `ROLLBACK`s, zero errors.
+Two-machine run on Linode (`us-east`), 29 December 2026: two `g6-standard-2` instances (AMD EPYC 7642, 2 vCPU, 4 GB RAM, Ubuntu 24.04) connected over a private VLAN — one running MySQL 8.4 (Docker host network) and one app at a time, and the other running `k6`. Three rounds of 15 seconds per server in rotated order, 60 VUs, 20 total MySQL connections per app, TLS enabled on all three DB connections, autocommit reads with zero `ROLLBACK`s, zero errors.
 
 ### Max throughput (1 worker)
 
 | Server | Req/s (median) | Req/s (range) | p50 (ms) | p95 (ms) | p99 (ms) | RSS (MB) |
 |---|---:|---:|---:|---:|---:|---:|
-| XitoAPI + xitosql | 6,442.9 | 6,194–6,763 | 9.51 | 13.31 | 16.06 | 37.7 |
-| Laravel Rust | 5,059.3 | 4,896–5,065 | 12.04 | 15.02 | 18.02 | 21.7 |
-| FastAPI + SQLModel | 792.0 | 760–793 | 74.98 | 84.93 | 99.49 | 91.9 |
+| XitoAPI + xitosql | 2,192.5 | 2,146–2,388 | 23.14 | 48.39 | 58.41 | 46.9 |
+| Laravel Rust | 1,596.6 | 1,481–1,888 | 31.97 | 73.33 | 109.37 | 28.6 |
+| FastAPI + SQLModel | 223.6 | 213–226 | 262.75 | 318.50 | 365.96 | 85.6 |
 
-### Max throughput (4 workers)
+### Max throughput (2 workers)
 
 | Server | Req/s (median) | Req/s (range) | p50 (ms) | p95 (ms) | p99 (ms) | RSS (MB) |
 |---|---:|---:|---:|---:|---:|---:|
-| XitoAPI + xitosql | 9,402.0 | 9,230–9,762 | 3.98 | 16.50 | 24.93 | 114.6 |
-| Laravel Rust | 7,251.3 | 7,094–7,524 | 7.86 | 11.89 | 15.01 | 23.6 |
-| FastAPI + SQLModel | 2,432.3 | 2,356–2,450 | 13.19 | 60.97 | 78.32 | 381.0 |
+| XitoAPI + xitosql | 2,437.9 | 1,925–2,443 | 21.46 | 45.39 | 54.97 | 79.5 |
+| Laravel Rust | 1,714.2 | 1,573–1,726 | 31.91 | 62.49 | 95.31 | 29.9 |
+| FastAPI + SQLModel | 406.3 | 404–418 | 139.10 | 192.80 | 212.16 | 205.8 |
 
 ### Steady-state latency (50 req/s, 1 worker)
 
 | Server | p50 (ms) | p95 (ms) | p99 (ms) |
 |---|---:|---:|---:|
-| XitoAPI + xitosql | 2.76 | 4.37 | 10.74 |
-| Laravel Rust | 3.34 | 6.21 | 14.50 |
-| FastAPI + SQLModel | 5.42 | 12.16 | 15.99 |
+| XitoAPI + xitosql | 1.96 | 7.30 | 11.72 |
+| Laravel Rust | 2.08 | 3.24 | 4.94 |
+| FastAPI + SQLModel | 7.77 | 17.44 | 25.53 |
 
-Median `xito build app.py` time: **9.47 s** (3 runs).
+Median `xito build app.py` time on the 2-vCPU Linode: **30.02 s** (3 runs).
 
-The [full report](results/2026-12-29.md) and [raw JSON](results/results.json) contain every round, hardware details, and exact package versions.
+The [full Linode report](results/2026-12-29.md) and [raw JSON](results/results.json) contain every round, hardware details, and exact package versions. The earlier local Apple M3 Pro run is archived in [results/macos-2026-12-29.md](results/macos-2026-12-29.md) and [results/macos-2026-12-29.json](results/macos-2026-12-29.json).
 
 ## How it measures
 
@@ -54,7 +54,7 @@ The [full report](results/2026-12-29.md) and [raw JSON](results/results.json) co
 - **Equivalence check**: before any timed run, `scripts/run.py` starts each server and asserts exact JSON equality against `laravel-rust` for `/api/v1/chirps`, `/api/v1/chirps?page=2`, and `/api/v1/chirps/1`, plus `200` on `/up` and `404` on `/api/v1/chirps/999999`.
 - **Fair concurrency and DB pool**:
   - `1` worker: 1 worker process/thread and 20 MySQL connections for all three apps (`TOKIO_WORKER_THREADS=1` for Laravel Rust).
-  - `4` workers: 4 worker processes/threads and 20 total MySQL connections (`DB_MAX_CONNECTIONS=5` per process for XitoAPI and FastAPI; `DB_MAX_CONNECTIONS=20` shared pool with `TOKIO_WORKER_THREADS=4` for Laravel Rust).
+  - `2` workers (or `N` workers): `N` worker processes/threads and 20 total MySQL connections (`DB_MAX_CONNECTIONS=20 // N` per process for XitoAPI and FastAPI; `DB_MAX_CONNECTIONS=20` shared pool with `TOKIO_WORKER_THREADS=N` for Laravel Rust).
 - **Isolation per round**: each round rotates server order, starts a fresh server, warms it up for 3 seconds, runs `k6`, samples total process-group RSS memory, and fails immediately on any HTTP error, failed response check, or dropped steady-state iteration.
 
 ## Run locally (one command)
@@ -102,7 +102,7 @@ Pass `-e REQUIRE_GZIP=true` when benchmarking behind a reverse proxy or CDN that
 
 ## Limits
 
-- The initial results above were measured locally on macOS (app, MySQL 8.4 in Docker, and `k6` sharing one Apple M3 Pro host). Separate-machine Linux runs on Linode can rank and scale differently, especially at higher worker counts where local CPU and Docker networking contend with MySQL and `k6`.
+- The Linode run separates the load generator (`k6`) onto its own 2 vCPU / 4 GB machine over the private VLAN, while the app server and MySQL 8.4 (Docker host network) share the 2 vCPU / 4 GB app machine. Putting MySQL on a third dedicated host would give the faster servers (`xitoapi`, `laravel-rust`) more CPU headroom at 2+ workers.
 - Direct HTTP runs do not include TLS termination or gzip compression (`gzip: false`).
 - **Database TLS**: all three apps connect to MySQL 8.4 over TLS (`xitosql` via `libmysqlclient` with `TLS_AES_128_GCM_SHA256`, `laravel-rust` via `sqlx` with `TLS_AES_256_GCM_SHA384`, and `fastapi` via `aiomysql` with `TLS_AES_256_GCM_SHA384`, without certificate verification for MySQL's local self-signed cert).
 - **Per-request queries and protocol** (verified via MySQL `general_log`, zero `ROLLBACK`s per read across all three):
