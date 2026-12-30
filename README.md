@@ -30,6 +30,7 @@ Each app serves the same endpoints against MySQL 8.4:
 
 - [Full Linode benchmark report](results/2026-12-29.md)
 - [Raw Linode results JSON](results/results.json)
+- [Local Apple M3 Pro build-time JSON](results/build-times-macos-2026-12-29.json) and [script](scripts/build_times.py)
 - [Archived local Apple M3 Pro report](results/macos-2026-12-29.md) and [raw JSON](results/macos-2026-12-29.json)
 - [XitoAPI documentation](https://github.com/xitoapi/xitodocs)
 - [Laravel 2026 framework benchmark](https://github.com/laravel/laravel-framework-benchmarking-2026)
@@ -63,6 +64,20 @@ Two-machine run on Linode (`us-east`), 29 December 2026: two `g6-standard-2` ins
 | FastAPI + SQLModel | 7.77 | 17.44 | 25.53 |
 
 Median `xito build app.py` time on the 2-vCPU Linode: **30.02 s**.
+
+## Build times (local Apple M3 Pro)
+
+Measured separately from the Linode runtime benchmarks on a local Mac (Apple M3 Pro, 11 cores, 18 GB RAM, macOS 26.2 `25C56`), 3 runs each, with dependencies pre-fetched beforehand. Reproduce with `python3 scripts/build_times.py --runs 3 --output results/build-times-macos-2026-12-29.json`.
+
+| App | Clean release build (median) | Clean range | One-line rebuild (median) | Rebuild range |
+|---|---:|---:|---:|---:|
+| XitoAPI + xitosql | 10.32 s | 9.40–12.48 s | 9.96 s | 9.14–12.02 s |
+| Laravel Rust | 94.23 s | 89.67–138.86 s | 30.28 s | 27.65–31.59 s |
+
+- **Clean definition:** build artifacts deleted before release compilation, excluding dependency downloads (`rm -rf build && xito build app.py` for XitoAPI with Codon cached; `cargo clean && cargo build --release --offline` for Laravel Rust, which compiles crates and app with `lto = "thin"` and `codegen-units = 1`).
+- **One-line rebuild:** changing the pagination constant (`PER_PAGE` in `apps/xitoapi/app.py`; `.paginate(...)` in `apps/laravel-rust/src/http/handlers/chirps.rs`) and running the release build again.
+- **Tool versions:** `rustc 1.99.1`, `cargo 1.99.1`, `laravel-rust 0.1.0`, Codon `0.20.9`, Python `3.15.2`, `xitoapi 0.1.0`, `xito 0.1.0`, `xitosql 0.1.0` (pinned commits in `apps/xitoapi/pyproject.toml`).
+- **Notes:** `xito build` recompiles the app from scratch on every run, so clean and rebuild times are nearly identical. Raw per-run timings and load averages are in [results/build-times-macos-2026-12-29.json](results/build-times-macos-2026-12-29.json). Other desktop/background processes were active on the machine during measurement (see recorded `load_avg` values in the JSON; no competing `codon`, `rustc`, or `cargo` processes were running at the start of each timed command).
 
 ## Method
 
