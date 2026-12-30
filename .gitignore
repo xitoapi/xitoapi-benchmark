@@ -5,7 +5,9 @@ build/
 target/
 apps/laravel-rust/target/
 apps/xitoapi/build/
+apps/xitoapi-orm/build/
 apps/xitoapi/.venv/
+apps/xitoapi-orm/.venv/
 apps/fastapi/.venv/
 .DS_Store
 *.log

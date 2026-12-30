@@ -15,6 +15,7 @@ XitoAPI Benchmark compares **XitoAPI + xitosql**, **FastAPI + SQLModel**, and **
 | App | Stack |
 |---|---|
 | [XitoAPI](apps/xitoapi/app.py) | XitoAPI + `xitosql` (non-blocking `libmysqlclient`), compiled to a native binary with Codon |
+| [XitoAPI (ORM)](apps/xitoapi-orm/app.py) | The same app with every query through the `xitosql` ORM, at the same package versions |
 | [Laravel Rust](apps/laravel-rust/) | Laravel Rust 0.1.0 (`chirper-laravel-rust`) with built-in MySQL support, copied from `laravel/laravel-framework-benchmarking-2026` |
 | [FastAPI](apps/fastapi/app.py) | FastAPI + SQLModel + SQLAlchemy async + `aiomysql`, served by Uvicorn (`uvloop`, `httptools`, `--no-access-log`) |
 
@@ -36,6 +37,8 @@ Each app serves the same endpoints against MySQL 8.4:
 - [Laravel 2026 framework benchmark](https://github.com/laravel/laravel-framework-benchmarking-2026)
 
 ## Results
+
+The published numbers are from before the XitoAPI (ORM) app was added and use older `xitoapi` and `xitosql` commits than `apps/xitoapi/pyproject.toml` pins now.
 
 Two-machine run on Linode (`us-east`), 29 December 2026: two `g6-standard-2` instances (AMD EPYC 7642, 2 vCPU, 4 GB RAM, Ubuntu 24.04) connected over a private VLAN — one running MySQL 8.4.13 (Docker host network) and one app at a time, and the other running `k6`. Three rounds of 15 seconds per server in rotated order, 60 VUs, 20 total MySQL connections per app, TLS enabled on all three DB connections, autocommit reads with zero `ROLLBACK`s, zero errors.
 
@@ -84,8 +87,8 @@ Measured separately from the Linode runtime benchmarks on a local Mac (Apple M3 
 - **Traffic mix** ([scripts/k6/benchmark.js](scripts/k6/benchmark.js)): matches Laravel's 2026 Chirper benchmark — 50% `GET /api/v1/chirps`, 20% `GET /api/v1/chirps?page=2`, 10% `GET /api/v1/chirps?page=1`, and 20% `GET /api/v1/chirps/{id}` (80% hot top-20 IDs, 20% full 100-ID pool).
 - **Equivalence check**: before any timed run, `scripts/run.py` starts each server and asserts exact JSON equality against `laravel-rust` for `/api/v1/chirps`, `/api/v1/chirps?page=2`, and `/api/v1/chirps/1`, plus `200` on `/up` and `404` on `/api/v1/chirps/999999`.
 - **Fair concurrency and DB pool**:
-  - `1` worker: 1 worker process/thread and 20 MySQL connections for all three apps (`TOKIO_WORKER_THREADS=1` for Laravel Rust).
-  - `2` workers (or `N` workers): `N` worker processes/threads and 20 total MySQL connections (`DB_MAX_CONNECTIONS=20 // N` per process for XitoAPI and FastAPI; `DB_MAX_CONNECTIONS=20` shared pool with `TOKIO_WORKER_THREADS=N` for Laravel Rust).
+  - `1` worker: 1 worker process/thread and 20 MySQL connections for every app (`TOKIO_WORKER_THREADS=1` for Laravel Rust).
+  - `2` workers (or `N` workers): `N` worker processes/threads and 20 total MySQL connections (`DB_MAX_CONNECTIONS=20 // N` per process for both XitoAPI apps and FastAPI; `DB_MAX_CONNECTIONS=20` shared pool with `TOKIO_WORKER_THREADS=N` for Laravel Rust).
 - **Isolation per round**: each round rotates server order, starts a fresh server, warms it up for 3 seconds, runs `k6`, samples total process-group RSS memory, and fails immediately on any HTTP error, failed response check, or dropped steady-state iteration.
 
 ## Running the Benchmark
@@ -137,9 +140,10 @@ Pass `-e REQUIRE_GZIP=true` when benchmarking behind a reverse proxy or CDN that
 
 - The Linode run separates the load generator (`k6`) onto its own 2 vCPU / 4 GB machine over the private VLAN, while the app server and MySQL 8.4 (Docker host network) share the 2 vCPU / 4 GB app machine. Putting MySQL on a third dedicated host would give the faster servers (`xitoapi`, `laravel-rust`) more CPU headroom at 2+ workers.
 - Direct HTTP runs do not include TLS termination or gzip compression (`gzip: false`).
-- **Database TLS**: all three apps connect to MySQL 8.4 over TLS (`xitosql` via `libmysqlclient` with `TLS_AES_128_GCM_SHA256`, `laravel-rust` via `sqlx` with `TLS_AES_256_GCM_SHA384`, and `fastapi` via `aiomysql` with `TLS_AES_256_GCM_SHA384`, without certificate verification for MySQL's local self-signed cert).
-- **Per-request queries and protocol** (verified via MySQL `general_log`, zero `ROLLBACK`s per read across all three):
+- **Database TLS**: all apps connect to MySQL 8.4 over TLS (`xitosql` via `libmysqlclient` with `TLS_AES_128_GCM_SHA256`, `laravel-rust` via `sqlx` with `TLS_AES_256_GCM_SHA384`, and `fastapi` via `aiomysql` with `TLS_AES_256_GCM_SHA384`, without certificate verification for MySQL's local self-signed cert).
+- **Per-request queries and protocol** (verified via MySQL `general_log`, zero `ROLLBACK`s per read in every app):
   - `xitoapi` (`xitosql`): **2 queries** on feed (`COUNT(*)`, `SELECT ... INNER JOIN`), **1 query** on detail (`SELECT ... INNER JOIN`) using the MySQL text protocol with client-side literal escaping.
+  - `xitoapi-orm` (`xitosql` ORM): **3 queries** on feed (`COUNT(*)`, `SELECT ... FROM chirps ...`, `SELECT ... FROM authors WHERE id IN (...)`), **2 queries** on detail (`SELECT ... FROM chirps WHERE id = ... LIMIT 1`, `SELECT ... FROM authors WHERE id IN (...)`) using the same text protocol.
   - `fastapi` (`SQLModel` + `SQLAlchemy` async + `aiomysql`, `isolation_level="AUTOCOMMIT"`, `pool_reset_on_return=None`, `skip_autocommit_rollback=True`, FIFO `asyncio.Semaphore` around checkout): **2 queries** on feed (`COUNT(*)`, `SELECT ... LEFT OUTER JOIN`), **1 query** on detail (`SELECT ... LEFT OUTER JOIN`) using the MySQL text protocol.
   - `laravel-rust` (`sqlx-mysql`): **3 queries** on feed (`COUNT(*)`, `SELECT * FROM chirps ...`, `SELECT * FROM authors WHERE id IN (...)`), **2 queries** on detail (`SELECT * FROM chirps WHERE id = ?`, `SELECT * FROM authors WHERE id = ?`) using binary prepared statements (`with(Chirp::author)` eager loading).
 

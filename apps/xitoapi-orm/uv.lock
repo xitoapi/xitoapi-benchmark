@@ -1,0 +1,45 @@
+version = 1
+revision = 3
+requires-python = ">=3.11"
+
+[[package]]
+name = "chirper-xitoapi-orm"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "xito" },
+    { name = "xitoapi" },
+    { name = "xitosql" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "xito", specifier = "==0.3.0" },
+    { name = "xitoapi", git = "https://github.com/xitoapi/xitoapi?rev=9b33311d705a33177b64cc40fc3de30a856863f3" },
+    { name = "xitosql", git = "https://github.com/xitoapi/xitosql?rev=81e9497522fa8a90a1c8b7c1be71820920146d8c" },
+]
+
+[[package]]
+name = "xito"
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/00/c4/862dc87d092948c4c6ed9d30bdcf3723df06a03769d0cc9ee2d95123a7cf/xito-0.3.0.tar.gz", hash = "sha256:ec927663fc7091c62bcaa1a9e864a9e987a8f1e6a80ee6020195fb6ebdd96e2a", size = 30913, upload-time = "2026-12-30T01:54:44.872Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c0/a9/38a1bf5107b09f224a6397af341938dadadd013e748a50021826927bced5/xito-0.3.0-py3-none-any.whl", hash = "sha256:51c5bdf5113434e844681ed2eb4d76d467e03468f5df332ce65cd45ef4777d20", size = 37558, upload-time = "2026-12-30T01:54:43.903Z" },
+]
+
+[[package]]
+name = "xitoapi"
+version = "0.1.1"
+source = { git = "https://github.com/xitoapi/xitoapi?rev=9b33311d705a33177b64cc40fc3de30a856863f3#9b33311d705a33177b64cc40fc3de30a856863f3" }
+dependencies = [
+    { name = "xito" },
+]
+
+[[package]]
+name = "xitosql"
+version = "0.2.0"
+source = { git = "https://github.com/xitoapi/xitosql?rev=81e9497522fa8a90a1c8b7c1be71820920146d8c#81e9497522fa8a90a1c8b7c1be71820920146d8c" }
+dependencies = [
+    { name = "xito" },
+]
