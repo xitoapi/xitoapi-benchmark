@@ -21,7 +21,8 @@ APPS_DIR = ROOT / "apps"
 K6_SCRIPT = ROOT / "scripts" / "k6" / "benchmark.js"
 DEFAULT_OUT = ROOT / "results" / "results.json"
 
-SERVERS = ("xitoapi", "fastapi", "laravel-rust")
+SERVERS = ("xitoapi", "xitoapi-orm", "fastapi", "laravel-rust")
+XITO_SERVERS = ("xitoapi", "xitoapi-orm")
 CONTAINER_NAME = "xitoapi-bench-mysql"
 
 
@@ -103,29 +104,40 @@ def ensure_mysql(host: str, port: int, user: str, password: str, database: str):
     )
 
 
+def check_same_xito_versions():
+    locks = {
+        (APPS_DIR / name / "uv.lock").read_text().replace(f'"chirper-{name}"', '"chirper"')
+        for name in XITO_SERVERS
+    }
+    if len(locks) != 1:
+        sys.exit(f"{' and '.join(XITO_SERVERS)} must lock the same package versions")
+
+
 def build_apps(measure_build_rounds: int) -> dict:
-    xito_dir = APPS_DIR / "xitoapi"
+    check_same_xito_versions()
     fastapi_dir = APPS_DIR / "fastapi"
     rust_dir = APPS_DIR / "laravel-rust"
 
     print("Syncing Python environments...", flush=True)
-    run_cmd(["uv", "sync", "-q"], cwd=xito_dir)
+    for name in XITO_SERVERS:
+        run_cmd(["uv", "sync", "-q"], cwd=APPS_DIR / name)
     run_cmd(["uv", "sync", "-q"], cwd=fastapi_dir)
 
-    print("Building XitoAPI binary...", flush=True)
-    run_cmd(["uv", "run", "-q", "xito", "build", "app.py"], cwd=xito_dir)
-    xito_times = []
-    for _ in range(measure_build_rounds):
-        start = time.monotonic()
-        run_cmd(["uv", "run", "-q", "xito", "build", "app.py"], cwd=xito_dir, capture=True)
-        xito_times.append(time.monotonic() - start)
+    build_seconds = {}
+    for name in XITO_SERVERS:
+        print(f"Building {name} binary...", flush=True)
+        run_cmd(["uv", "run", "-q", "xito", "build", "app.py"], cwd=APPS_DIR / name)
+        times = []
+        for _ in range(measure_build_rounds):
+            start = time.monotonic()
+            run_cmd(["uv", "run", "-q", "xito", "build", "app.py"], cwd=APPS_DIR / name, capture=True)
+            times.append(time.monotonic() - start)
+        build_seconds[name] = round(statistics.median(times), 2)
 
     print("Building Laravel Rust binary...", flush=True)
     run_cmd(["cargo", "build", "--release", "--locked"], cwd=rust_dir)
 
-    return {
-        "xitoapi": round(statistics.median(xito_times), 2),
-    }
+    return build_seconds
 
 
 def migrate_database(db_env: dict, app_key: str):
@@ -183,8 +195,8 @@ class RunningServer:
         self.base_url = f"http://127.0.0.1:{port}"
         per_worker_pool = max(1, total_pool // workers)
 
-        if name == "xitoapi":
-            cwd = APPS_DIR / "xitoapi"
+        if name in XITO_SERVERS:
+            cwd = APPS_DIR / name
             cmd = [str(cwd / "build" / "app")]
             env = {
                 **os.environ,
@@ -310,10 +322,10 @@ def verify_all_servers(port: int, db_env: dict, total_pool: int, app_key: str):
             snapshots[name] = (p1, p2, detail)
 
     ref = snapshots["laravel-rust"]
-    for name in ("xitoapi", "fastapi"):
+    for name in SERVERS:
         if snapshots[name] != ref:
             sys.exit(f"Response mismatch between {name} and laravel-rust")
-    print("All three servers return identical JSON payloads.", flush=True)
+    print("All servers return identical JSON payloads.", flush=True)
 
 
 def run_k6(base_url: str, profile: str, *, vus=None, duration=None, rate=None) -> dict:
@@ -503,6 +515,7 @@ def main():
             "reference": "https://github.com/laravel/laravel-framework-benchmarking-2026",
             "laravel_rust": "Copied from laravel/laravel-framework-benchmarking-2026 (apps/laravel-rust)",
             "xitoapi": "Implemented against the same schema, seed data, and JSON contract using XitoAPI + xitosql",
+            "xitoapi_orm": "The same app as xitoapi with every database call through the xitosql ORM",
             "fastapi": "Implemented against the same schema, seed data, and JSON contract using FastAPI + SQLModel + aiomysql",
         },
         "machine": collect_machine(),
@@ -528,7 +541,7 @@ def main():
         "method": (
             "Each round starts a fresh server in rotated order, verifies identical JSON payloads against "
             "Laravel Rust, warms up for 3s, and runs k6 with Laravel's 2026 Chirper traffic mix. "
-            "All three servers share the same MySQL 8.4 database (10 authors, 200 chirps), connect over "
+            "All servers share the same MySQL 8.4 database (10 authors, 200 chirps), connect over "
             "TLS, run read queries in autocommit mode with zero per-request ROLLBACKs, and share the same "
             "total connection budget (DB_MAX_CONNECTIONS split across multi-process workers). "
             "Zero HTTP failures and 100% response validation checks are required."

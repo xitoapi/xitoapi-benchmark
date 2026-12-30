@@ -11,7 +11,8 @@ import subprocess
 import sys
 import time
 
-SERVERS = ("xitoapi", "fastapi", "laravel-rust")
+SERVERS = ("xitoapi", "xitoapi-orm", "fastapi", "laravel-rust")
+XITO_SERVERS = ("xitoapi", "xitoapi-orm")
 REMOTE_DIR = "/root/xitoapi-benchmark"
 
 
@@ -35,8 +36,8 @@ def ssh_cmd(host: str, ssh_key: str, script: str, *, check=True):
 def start_remote_server(app_ssh: str, ssh_key: str, name: str, workers: int, bind_ip: str, port: int, total_pool: int, app_key: str):
     per_worker_pool = max(1, total_pool // workers)
     base_url = f"http://{bind_ip}:{port}"
-    if name == "xitoapi":
-        cwd = f"{REMOTE_DIR}/apps/xitoapi"
+    if name in XITO_SERVERS:
+        cwd = f"{REMOTE_DIR}/apps/{name}"
         cmd = ["./build/app"]
         extra_env = {
             "DB_HOST": "127.0.0.1",
@@ -172,10 +173,10 @@ def verify_all_servers(app_ssh: str, load_ssh: str, ssh_key: str, bind_ip: str, 
             stop_remote_server(app_ssh, ssh_key, pid)
 
     ref = snapshots["laravel-rust"]
-    for name in ("xitoapi", "fastapi"):
+    for name in SERVERS:
         if snapshots[name] != ref:
             sys.exit(f"Response mismatch between {name} and laravel-rust")
-    print("All three servers return identical JSON payloads.", flush=True)
+    print("All servers return identical JSON payloads.", flush=True)
 
 
 def run_remote_k6(load_ssh: str, ssh_key: str, base_url: str, profile: str, *, vus=None, duration=None, rate=None) -> dict:
@@ -217,11 +218,11 @@ def run_remote_k6(load_ssh: str, ssh_key: str, base_url: str, profile: str, *, v
     }
 
 
-def measure_xito_build(app_ssh: str, ssh_key: str) -> float:
+def measure_xito_build(app_ssh: str, ssh_key: str, name: str) -> float:
     times = []
     for _ in range(3):
         t0 = time.monotonic()
-        ssh_cmd(app_ssh, ssh_key, f"export PATH=\"$HOME/.local/bin:$PATH\" && cd {REMOTE_DIR}/apps/xitoapi && uv run -q xito build app.py")
+        ssh_cmd(app_ssh, ssh_key, f"export PATH=\"$HOME/.local/bin:$PATH\" && cd {REMOTE_DIR}/apps/{name} && uv run -q xito build app.py")
         times.append(time.monotonic() - t0)
     return round(statistics.median(times), 2)
 
@@ -282,8 +283,8 @@ def main():
     app_key = "base64:" + base64.b64encode(secrets.token_bytes(32)).decode("ascii")
     base_url = f"http://{args.target_ip}:{args.port}"
 
-    print("Measuring XitoAPI build time on app server...", flush=True)
-    xito_build_s = measure_xito_build(args.app_ssh, args.ssh_key)
+    print("Measuring XitoAPI build times on app server...", flush=True)
+    build_seconds = {name: measure_xito_build(args.app_ssh, args.ssh_key, name) for name in XITO_SERVERS}
     verify_all_servers(args.app_ssh, args.load_ssh, args.ssh_key, args.target_ip, args.port, args.pool, app_key)
 
     runs = {}
@@ -337,6 +338,7 @@ def main():
             "reference": "https://github.com/laravel/laravel-framework-benchmarking-2026",
             "laravel_rust": "Copied from laravel/laravel-framework-benchmarking-2026 (apps/laravel-rust)",
             "xitoapi": "Implemented against the same schema, seed data, and JSON contract using XitoAPI + xitosql",
+            "xitoapi_orm": "The same app as xitoapi with every database call through the xitosql ORM",
             "fastapi": "Implemented against the same schema, seed data, and JSON contract using FastAPI + SQLModel + aiomysql",
         },
         "machine": meta["machine"],
@@ -364,11 +366,11 @@ def main():
             "a private VLAN: one hosts MySQL 8.4 (Docker host network) and one app at a time; the other runs k6. "
             "Each round starts a fresh server in rotated order, verifies identical JSON payloads against "
             "Laravel Rust, warms up for 3s, and runs k6 with Laravel's 2026 Chirper traffic mix. "
-            "All three servers connect to MySQL over TLS, run read queries in autocommit mode with zero "
+            "All servers connect to MySQL over TLS, run read queries in autocommit mode with zero "
             "per-request ROLLBACKs, and share the same total connection budget (DB_MAX_CONNECTIONS=20). "
             "Zero HTTP failures and 100% response validation checks are required."
         ),
-        "buildSeconds": {"xitoapi": xito_build_s},
+        "buildSeconds": build_seconds,
         "median": {key: round(statistics.median(values), 2) for key, values in runs.items()},
         "runs": runs,
     }

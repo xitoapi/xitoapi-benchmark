@@ -4,6 +4,7 @@ import sys
 
 SERVERS = [
     ("xitoapi", "XitoAPI + xitosql"),
+    ("xitoapi-orm", "XitoAPI + xitosql ORM"),
     ("laravel-rust", "Laravel Rust"),
     ("fastapi", "FastAPI + SQLModel"),
 ]
@@ -22,6 +23,8 @@ def render(data: dict) -> str:
     s = data["settings"]
     m = data["machine"]
     v = data["versions"]
+    # Older results do not have every server.
+    servers = [(key, title) for key, title in SERVERS if f"steady/p50_ms/{key}" in med]
 
     lines = [
         f"# Chirper Benchmark Results ({data['date']})",
@@ -41,7 +44,7 @@ def render(data: dict) -> str:
             "| Server | Req/s (median) | Req/s (range) | p50 (ms) | p95 (ms) | p99 (ms) | RSS (MB) |",
             "|---|---:|---:|---:|---:|---:|---:|",
         ]
-        for key, title in SERVERS:
+        for key, title in servers:
             rps = med[f"{workers}/rps/{key}"]
             rps_rng = fmt_range(runs[f"{workers}/rps/{key}"], 0)
             p50 = med[f"{workers}/p50_ms/{key}"]
@@ -57,7 +60,7 @@ def render(data: dict) -> str:
         "| Server | p50 (ms) | p95 (ms) | p99 (ms) |",
         "|---|---:|---:|---:|",
     ]
-    for key, title in SERVERS:
+    for key, title in servers:
         p50 = med[f"steady/p50_ms/{key}"]
         p95 = med[f"steady/p95_ms/{key}"]
         p99 = med[f"steady/p99_ms/{key}"]

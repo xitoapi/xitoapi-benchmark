@@ -3,12 +3,11 @@ name = "chirper-xitoapi"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-    "xito",
+    "xito==0.3.0",
     "xitoapi",
     "xitosql",
 ]
 
 [tool.uv.sources]
-xito = { git = "https://github.com/fastapi-startkit/xito", rev = "ee5350e3df5560869d55ded3fb4fa012df42ccd6" }
-xitoapi = { git = "https://github.com/xitoapi/xitoapi", rev = "0f4bec24c7c74bd1b1fe6d5ea2e6089d9db7f4f5" }
-xitosql = { git = "https://github.com/xitoapi/xitosql", rev = "2ae244cbcce79778e5e5678f5ec5b885ca21f954" }
+xitoapi = { git = "https://github.com/xitoapi/xitoapi", rev = "9b33311d705a33177b64cc40fc3de30a856863f3" }
+xitosql = { git = "https://github.com/xitoapi/xitosql", rev = "81e9497522fa8a90a1c8b7c1be71820920146d8c" }
