@@ -1,0 +1,170 @@
+{
+  "measured_at": "2026-12-30T00:02:33.276245+00:00",
+  "runs": 3,
+  "machine": {
+    "os": "Darwin",
+    "arch": "arm64",
+    "cpu": "Apple M3 Pro",
+    "cores": 11,
+    "memory_gb": 18,
+    "macos_version": "26.2",
+    "macos_build": "25C56"
+  },
+  "tools": {
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "python": "Python 3.15.2",
+    "codon": "0.20.9",
+    "xitoapi": "0.1.0",
+    "xito": "0.1.0",
+    "xitosql": "0.1.0",
+    "laravel_rust": "0.1.0"
+  },
+  "method": {
+    "dependencies": "Pre-fetched before timing (uv sync + cached Codon 0.20.9 for XitoAPI; cargo fetch + --offline for Laravel Rust).",
+    "clean": "All build artifacts removed before release compile (rm -rf build && xito build app.py; cargo clean && cargo build --release --offline).",
+    "rebuild": "One-line handler change in chirps pagination (PER_PAGE in apps/xitoapi/app.py; .paginate(...) in apps/laravel-rust/src/http/handlers/chirps.rs) followed by release compile."
+  },
+  "results": {
+    "xitoapi": {
+      "clean": {
+        "median_seconds": 10.32,
+        "min_seconds": 9.4,
+        "max_seconds": 12.48,
+        "runs": [
+          {
+            "run": 1,
+            "seconds": 12.485,
+            "load_avg": [
+              21.68,
+              28.87,
+              19.1
+            ]
+          },
+          {
+            "run": 2,
+            "seconds": 9.396,
+            "load_avg": [
+              35.21,
+              28.86,
+              21.28
+            ]
+          },
+          {
+            "run": 3,
+            "seconds": 10.316,
+            "load_avg": [
+              32.44,
+              28.64,
+              22.25
+            ]
+          }
+        ]
+      },
+      "rebuild": {
+        "median_seconds": 9.96,
+        "min_seconds": 9.14,
+        "max_seconds": 12.02,
+        "runs": [
+          {
+            "run": 1,
+            "seconds": 12.022,
+            "load_avg": [
+              15.55,
+              26.7,
+              18.65
+            ]
+          },
+          {
+            "run": 2,
+            "seconds": 9.138,
+            "load_avg": [
+              30.03,
+              27.96,
+              21.05
+            ]
+          },
+          {
+            "run": 3,
+            "seconds": 9.955,
+            "load_avg": [
+              28.35,
+              27.89,
+              22.06
+            ]
+          }
+        ]
+      }
+    },
+    "laravel_rust": {
+      "clean": {
+        "median_seconds": 94.23,
+        "min_seconds": 89.67,
+        "max_seconds": 138.86,
+        "runs": [
+          {
+            "run": 1,
+            "seconds": 138.864,
+            "load_avg": [
+              8.01,
+              21.5,
+              17.42
+            ]
+          },
+          {
+            "run": 2,
+            "seconds": 94.231,
+            "load_avg": [
+              26.03,
+              27.17,
+              20.85
+            ]
+          },
+          {
+            "run": 3,
+            "seconds": 89.674,
+            "load_avg": [
+              24.61,
+              27.11,
+              21.85
+            ]
+          }
+        ]
+      },
+      "rebuild": {
+        "median_seconds": 30.28,
+        "min_seconds": 27.65,
+        "max_seconds": 31.59,
+        "runs": [
+          {
+            "run": 1,
+            "seconds": 30.277,
+            "load_avg": [
+              32.75,
+              27.89,
+              20.69
+            ]
+          },
+          {
+            "run": 2,
+            "seconds": 31.589,
+            "load_avg": [
+              32.58,
+              28.31,
+              21.92
+            ]
+          },
+          {
+            "run": 3,
+            "seconds": 27.653,
+            "load_avg": [
+              25.16,
+              26.57,
+              22.17
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
